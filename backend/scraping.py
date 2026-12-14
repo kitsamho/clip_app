@@ -4,7 +4,7 @@ from bs4 import BeautifulSoup
 
 def get_response(prefix, suffix):
     url = prefix+suffix
-    response = requests.get(url)
+    response = requests.get(url, timeout=5)
     return response
 
 def get_soup(category):
@@ -25,12 +25,16 @@ def get_unsplash_urls_from_soup(soup):
 
 
 def scrape_unsplash_urls(prefix, categories):
-    # category_image_urls = {}
     images_scraped = []
     for category in categories:
-        response = get_response(prefix, category)
-        category_soup = get_soup(response)
-        images_scraped.extend(get_unsplash_urls_from_soup(category_soup))
+        try:
+            response = get_response(prefix, category)
+        except requests.RequestException:
+            break
+        if response.status_code in (401, 403, 429):
+            break
+        if response.ok:
+            images_scraped.extend(get_unsplash_urls_from_soup(get_soup(response)))
     return images_scraped
 
 def get_bbc_headlines_from_soup(soup):
@@ -48,9 +52,12 @@ def get_bbc_headlines_from_soup(soup):
 def scrape_bbc_headlines(prefix, categories: list):
     headlines = []
     for category in categories:
-        response = get_response(prefix, category)
-        category_soup = get_soup(response)
-        headlines.extend(get_bbc_headlines_from_soup(category_soup))
+        try:
+            response = get_response(prefix, category)
+        except requests.RequestException:
+            continue
+        if response.ok:
+            headlines.extend(get_bbc_headlines_from_soup(get_soup(response)))
     return headlines
 
 

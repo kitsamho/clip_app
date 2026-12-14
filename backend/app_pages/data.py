@@ -12,7 +12,7 @@ def write():
                  "[https://github.com/kitsamho/clip_utils_app/tree/main/data/embeddings](https://github.com/kitsamho/clip_utils_app/tree/main/data/embeddings)")
 
     st.subheader('Project')
-    st.markdown("- [Github Repository](https://github.com/kitsamho/clip_utils_app)")
+    st.markdown("- [Github Repository](https://github.com/kitsamho/clip_app)")
 
     st.subheader('Other Resources')
     st.markdown("- [Learning Transferable Visual Models From Natural Language Supervision](https://arxiv.org/pdf/2103.00020.pdf)")

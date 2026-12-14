@@ -11,11 +11,11 @@ Clone this repository
 
 `git clone https://github.com/kitsamho/clip_app`
 
-Install the required packages 
+Use Python 3.12 and uv to install the locked dependencies:
 
-```pip install -r requirements.txt```
-
-Note - This app was made using python 3.9.18
+```sh
+uv sync --locked --python 3.12
+```
 
 ---
 
@@ -23,9 +23,12 @@ Note - This app was made using python 3.9.18
 
 Navigate to the cloned directory and launch the Streamlit app with 
 
-`streamlit run clip_app.py`
+`uv run --locked streamlit run clip_app.py`
 
 Use the sidebar navigation menu to choose the task that you would like to explore.
+
+For a Streamlit Community Cloud deployment, select Python 3.12 in Advanced settings
+and set `clip_app.py` as the entrypoint. The lockfile selects CPU PyTorch on Linux.
 
 ---
 
@@ -34,10 +37,9 @@ Use the sidebar navigation menu to choose the task that you would like to explor
 This demo application provides several different sub-apps that allow you to explore the capabilities of OpenAI's CLIP model. 
 These sub-apps include:
 
-### Zero Shot Image Classification - Unsplash Images
-This streamlit app allows users to classify images from the Unsplash website using the OpenAI CLIP model. 
-The app presents a random image from unsplash and the user can then enter one or more labels that they think describe the image, and the app will use the 
-CLIP model to generate a list of probabilities for each of the labels.
+### Zero Shot Image Classification
+The app shows a random Unsplash image and uses CLIP to score the labels you enter.
+When Unsplash is unavailable, it uses an image from the bundled Rock Archive collection.
 
 <img src="assets/image_classification.png" alt="Alternate Text" width="800"/>
 
@@ -63,8 +65,8 @@ a scatter plot where each point represents an image, and similar images are grou
 ### Text Clustering
 
 This app is a text clustering tool that allows the user to input a short caption and see it visualized 
-alongside a pre-existing dataset of text embeddings. The tool uses the UMAP algorithm to reduce the dimensionality 
-of the embeddings and then plots the resulting 2D space with Plotly. The user's input is added to the dataset.
+alongside a fixed sample of text embeddings. The app fits a UMAP projection on the first visit to this page after startup.
+It projects each new caption into the same 2D space and highlights it in the Plotly chart.
 
 <img src="assets/text_clustering.png" alt="Alternate Text" width="800"/>
 

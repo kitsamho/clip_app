@@ -1,22 +1,25 @@
-from transformers import CLIPModel, AutoProcessor, AutoTokenizer
+from transformers import AutoImageProcessor, AutoTokenizer, CLIPModel
 import streamlit as st
+import torch
 
 
 @st.cache_resource
-def download_clip_model(clip_model='openai/clip-vit-base-patch32'):
+def download_clip_model(clip_model='openai/clip-vit-base-patch32', revision=None):
     """
     Load the CLIP model and its associated tokenizer and processor from a given pre-trained model.
 
     Args:
         clip_model (str): The name or path of the pre-trained model to load.
             Default is 'openai/clip-vit-base-patch32'.
+        revision (str): Optional model repository revision.
 
     Returns:
-        tuple: A tuple of the CLIP model, tokenizer, and processor.
+        tuple: A tuple of the CLIP model, image processor, and tokenizer.
     """
-    model = CLIPModel.from_pretrained(clip_model)
-    processor = AutoProcessor.from_pretrained(clip_model)
-    tokenizer = AutoTokenizer.from_pretrained(clip_model)
+    model = CLIPModel.from_pretrained(clip_model, revision=revision, use_safetensors=True)
+    model.eval()
+    processor = AutoImageProcessor.from_pretrained(clip_model, revision=revision, backend="pil")
+    tokenizer = AutoTokenizer.from_pretrained(clip_model, revision=revision)
     return model, processor, tokenizer
 
 def _normalise_features(features):
@@ -33,13 +36,14 @@ def _normalise_features(features):
     return features
 
 
+@torch.inference_mode()
 def calculate_image_features(images: list, processor, model, normalise=True):
     """
     Calculate image features for a given list of images.
 
     Args:
         images (list): A list of images to calculate features for.
-        processor (transformers.AutoProcessor): The CLIP processor to use.
+        processor (transformers.AutoImageProcessor): The CLIP image processor to use.
         model (transformers.CLIPModel): The CLIP model to use.
         normalise (bool): Whether or not to normalize the image features.
             Default is True.
@@ -48,13 +52,14 @@ def calculate_image_features(images: list, processor, model, normalise=True):
         torch.Tensor: A tensor of the image features for the input images.
     """
     inputs = processor(images=images, return_tensors="pt")
-    image_features = model.get_image_features(**inputs)
+    image_features = model.get_image_features(**inputs).pooler_output
     if normalise:
         return _normalise_features(image_features)
     else:
         return image_features
 
 
+@torch.inference_mode()
 def calculate_text_features(texts: list, tokenizer, model, normalise=True):
     """
     Calculate text features for a given list of texts.
@@ -69,8 +74,8 @@ def calculate_text_features(texts: list, tokenizer, model, normalise=True):
     Returns:
         torch.Tensor: A tensor of the text features for the input texts.
     """
-    inputs = tokenizer(texts, padding=True, return_tensors="pt")
-    text_features = model.get_text_features(**inputs)
+    inputs = tokenizer(texts, padding=True, truncation=True, return_tensors="pt")
+    text_features = model.get_text_features(**inputs).pooler_output
     if normalise:
         return _normalise_features(text_features)
     else:
@@ -99,7 +104,7 @@ def classify_images(text_inputs: list, images: list, processor, model, tokeniser
     Args:
         text_inputs (list): List of text inputs.
         images (list): List of images.
-        processor (transformers.AutoProcessor): The CLIP processor to use.
+        processor (transformers.AutoImageProcessor): The CLIP image processor to use.
         model (transformers.CLIPModel): The CLIP model to use.
         tokenizer (transformers.AutoTokenizer): The CLIP tokenizer to use.
 

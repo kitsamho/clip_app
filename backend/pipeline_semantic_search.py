@@ -4,7 +4,6 @@ from sklearn.metrics.pairwise import cosine_similarity
 from backend.clip_functions import calculate_text_features
 from PIL import Image
 import requests
-from io import BytesIO
 import streamlit as st
 
 
@@ -45,23 +44,26 @@ def display_image_grid(urls, cols=3, width=300):
     # Create a placeholder for the grid of images.
     image_grid = np.zeros((num_rows * width, cols * width, 3), dtype=np.uint8)
 
-    # Load each image from the URL and insert it into the grid.
-    for i, url in enumerate(urls):
-        # Load the image from the URL using requests.
-        response = requests.get(url)
-        # Open the image using PIL.
-        image = Image.open(BytesIO(response.content))
-        # Resize the image to the desired width.
-        image = image.resize((width, width))
-        # Convert the PIL Image to a NumPy array.
-        image = np.array(image)
-        # Insert the image into the grid.
-        row = i // cols
-        col = i % cols
-        image_grid[row * width:(row + 1) * width, col * width:(col + 1) * width, :] = image
+    loaded = 0
+    for url in urls:
+        try:
+            with requests.get(url, stream=True, timeout=5) as response:
+                response.raise_for_status()
+                with Image.open(response.raw) as source:
+                    source.draft("RGB", (width, width))
+                    image = np.asarray(source.resize((width, width)).convert("RGB"))
+        except (requests.RequestException, OSError, Image.DecompressionBombError):
+            continue
 
-    # Display the grid of images in Streamlit.
-    st.image(image_grid, channels="RGB")
+        row, col = divmod(loaded, cols)
+        image_grid[row * width:(row + 1) * width, col * width:(col + 1) * width, :] = image
+        loaded += 1
+
+    if loaded:
+        visible_rows = (loaded + cols - 1) // cols
+        st.image(image_grid[:visible_rows * width], channels="RGB")
+    if loaded < len(urls):
+        st.warning(f"{len(urls) - loaded} matching images could not be loaded.")
 
 
 def semantic_search_loop(df_cached_embeddings, model, tokenizer):

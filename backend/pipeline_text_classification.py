@@ -6,7 +6,7 @@ from backend.show import plot_results
 import streamlit as st
 
 
-@st.cache_data
+@st.cache_data(ttl=3600)
 def get_bbc_headlines():
     config = load_yaml("config.yaml")  # get the unsplash image categories - this is cached
     bbc_categories = config['BBC_CATEGORIES']
@@ -30,6 +30,10 @@ def text_classification_loop(bbc_headlines, tokeniser, model):
     Returns:
     None
     """
+
+    if not bbc_headlines:
+        st.warning("BBC News did not return any headlines. Try again later.")
+        return
 
     # Check if there is a saved headline in the app state, otherwise select a new one
     c1, c2, c3 = st.columns((3, 2, 5))
@@ -63,5 +67,5 @@ def text_classification_loop(bbc_headlines, tokeniser, model):
     if next_headline:
         st.session_state.pop('text_keep')
         more_headlines.empty()
-        st.experimental_rerun()
+        st.rerun()
     return

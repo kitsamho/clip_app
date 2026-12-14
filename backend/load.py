@@ -11,10 +11,15 @@ def load_yaml(filename):
         yml_file = yaml.load(config_file, Loader=yaml.FullLoader)
     return yml_file
 
+
+@st.cache_data
+def load_rockarchive_embeddings():
+    import pandas as pd
+
+    return pd.read_pickle("data/embeddings/image_clustering_embeds_rockarchive.pickle")
+
 def get_random_element(_list):
-    list_length = len(_list)
-    random_index = random.randint(0, list_length)
-    return _list[random_index]
+    return random.choice(_list)
 
 def load_pickle(filename):
     """Load a pickle file and return its contents as a dictionary"""

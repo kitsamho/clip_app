@@ -8,7 +8,7 @@ from backend.show import plot_results
 import streamlit as st
 
 
-@st.cache_data
+@st.cache_data(ttl=3600)
 def get_unsplash_images():
     config = load_yaml("config.yaml")  # get the unsplash image categories - this is cached
     unsplash_categories = config['UNSPLASH_CATEGORIES']
@@ -18,14 +18,14 @@ def get_unsplash_images():
     return category_image_urls
 
 
-def image_classification_loop(unsplash_urls: list, processor, model, tokenizer):
+def image_classification_loop(image_urls: list, processor, model, tokenizer):
     """
-    Displays a random image from the provided list of unsplash URLs, prompts the user to enter some contrasting labels
+    Displays a random image from the provided list of URLs, prompts the user to enter some contrasting labels
     for the image, and uses the pre-trained model to predict the probabilities of the provided labels.
     Returns the predicted probabilities in a dataframe that get visualised as a bar plot
 
     Args:
-    unsplash_urls: A list of image URLs
+        image_urls: A list of image URLs
     processor: A processor for the CLIP model.
     model: A pre-trained CLIP model.
     tokenizer: A tokenizer for the CLIP model.
@@ -34,14 +34,27 @@ def image_classification_loop(unsplash_urls: list, processor, model, tokenizer):
     None
     """
 
+    if not image_urls:
+        st.warning("No sample images are available. Try again later.")
+        return
+
     # Split the layout into columns
     c1, c2, c3 = st.columns((3, 2, 5))
 
     # Display a random image if none is already being displayed
     c1.subheader('Random Image')
     if 'image_keep' not in st.session_state:
-        url = get_random_element(unsplash_urls) # get a random image
-        image = Image.open(requests.get(url, stream=True).raw) # open the image
+        url = get_random_element(image_urls)
+        try:
+            with requests.get(url, stream=True, timeout=15) as response:
+                response.raise_for_status()
+                with Image.open(response.raw) as source:
+                    source.thumbnail((1024, 1024))
+                    image = source.convert("RGB")
+        except (requests.RequestException, OSError, Image.DecompressionBombError):
+            st.warning("This image could not be loaded. Try another image.")
+            st.button("Get new image")
+            return
         st.session_state['image_keep'] = image # retain the image as a state
         c1.image(image, width=400) # show the image
     else:
@@ -66,7 +79,7 @@ def image_classification_loop(unsplash_urls: list, processor, model, tokenizer):
     if next_headline:
         st.session_state.pop('image_keep')
         another_image.empty()
-        st.experimental_rerun()
+        st.rerun()
 
     return
 
